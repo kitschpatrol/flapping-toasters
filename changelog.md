@@ -5,11 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
+
+## [1.0.2] - 2026-12-03
 
 ### Added
 
 - Add a camera-framing silhouette that adapts to the preview, hides after stable player detection, and returns after sustained tracking loss.
+- Show the pose-tracking model’s download percentage during startup, with a short delay to avoid a flash on cached loads.
+
+### Changed
+
+- Show the startup instructions as soon as the page opens and keep the camera preview visible beside or below them, depending on window size.
+- Show the camera-framing silhouette after the first tracking result, hide it when a player flaps, and bring it back after a brief period with no tracked players.
+
+### Fixed
+
+- Stop the music immediately when camera tracking fails and prevent late messages from earlier tracking attempts from interfering with retries.
 
 ### Maintenance
 
@@ -17,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replace the `skills` prepare hook with pnpm-native skill installation and use `shx` for portable repository cleanup.
 - Update GitHub Actions used for Node setup, release creation, changelog generation, and dependency-update pull requests.
 - Schedule automated dependency updates for the first of each month instead of weekly, and standardize their pull-request title.
+- Update the bundled PixiJS dependency to 8.23.
+- Split PixiJS renderers into separate production chunks fetched when the game initializes.
+- Generate the changelog with `chagent` during `pnpm release` and include it in the release commit.
+- Install the `modern-web-guidance` skill through pnpm and update `poptab` for local development.
+- Include ignored `.claude/` files in `pnpm clean-deep`.
+- Disable the `core-js` install script in pnpm.
+- Update the GitHub Actions used to install pnpm and sync repository metadata.
+- Add a regression test that verifies tracking waits for model initialization and the first camera result after the download completes.
 
 ## [1.0.1] - 2026-10-12
 
@@ -49,6 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Move the original 2011 openFrameworks/Kinect sources, assets, and Xcode project into `archive/`.
 - Establish TypeScript/Vite builds, pnpm tooling, Vitest coverage, shared linting, cross-platform CI, and Cloudflare deployment and GitHub release automation.
 
-[Unreleased]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.1...HEAD
 [1.0.0]: https://github.com/kitschpatrol/flapping-toasters/releases/tag/v1.0.0
 [1.0.1]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.0...v1.0.1
+[1.0.2]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.1...v1.0.2
