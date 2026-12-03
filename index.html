@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<link rel="icon" type="image/png" href="/mediumToast.png" />
+		<link rel="stylesheet" href="/src/ui/styles.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Flapping Toasters</title>
 	</head>
@@ -66,11 +67,14 @@
 				</svg>
 			</div>
 		</div>
-		<dialog id="startup-dialog" aria-labelledby="dialog-title">
+		<dialog id="startup-dialog" aria-labelledby="dialog-title" open>
 			<h1 id="dialog-title" tabindex="-1" autofocus>Flapping Toasters</h1>
-			<div id="tracking-status" role="status">
-				<span id="tracking-status-text">Loading</span>
-				<div id="tracking-spinner" aria-hidden="true"></div>
+			<div id="tracking-status">
+				<span id="tracking-status-text" role="status">Loading</span>
+				<div id="tracking-activity">
+					<div id="tracking-spinner" aria-hidden="true"></div>
+					<output id="model-progress" aria-label="Motion tracker download"></output>
+				</div>
 			</div>
 			<button id="startup-retry" type="button" hidden>Retry camera tracking</button>
 			<p>

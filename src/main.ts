@@ -12,7 +12,6 @@ import { PoseTracker } from './tracking/pose-tracker'
 import { getCameraPermissionHelpUrl } from './ui/camera-permission-help'
 import { getPreviewViewport } from './ui/preview-viewport'
 import { drawSkeletons } from './ui/skeleton-preview'
-import './ui/styles.css'
 
 // One flapper per trackable person (MoveNet MultiPose tracks up to six people; the Kinect
 // original allowed fifteen)
@@ -32,6 +31,7 @@ async function initializeScene(onFlap: () => void): Promise<{
 	poseTracker: PoseTracker
 	retryButton: ButtonApi
 	sounds: SoundBoard
+	stopTracking: () => void
 }> {
 	const appContainer = requireElement(HTMLDivElement, '#app')
 	const previewCanvas = requireElement(HTMLCanvasElement, '#camera-preview')
@@ -98,10 +98,16 @@ async function initializeScene(onFlap: () => void): Promise<{
 	}
 
 	const flappers: Flapper[] = []
-	let musicStartedByFlap = false
+	let flightStarted = false
 	const handleFlap = (): void => {
-		musicStartedByFlap = true
+		flightStarted = true
 		onFlap()
+	}
+
+	function stopTracking(): void {
+		flightStarted = false
+		poseTracker.stop()
+		sounds.stopMusic()
 	}
 
 	for (let i = 0; i < flapperCount; i++) {
@@ -148,10 +154,6 @@ async function initializeScene(onFlap: () => void): Promise<{
 	pane.element.firstElementChild?.after(previewFrame)
 
 	const previewContext = previewCanvas.getContext('2d') ?? undefined
-	const guidePresence = new PlayerPresence()
-	const guideReappearDelay = 1500
-	let lastGuidePoseTimestamp = 0
-	let timeLastGuidePlayerReady = -Infinity
 
 	function setPositionGuideVisible(visible: boolean): void {
 		if (positionGuide.dataset.visible === String(visible)) {
@@ -169,30 +171,7 @@ async function initializeScene(onFlap: () => void): Promise<{
 			cameraState === 'ready' && poseTracker.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
 		previewCanvas.hidden = previewFrame.hidden || !isCameraReady
 		cameraPlaceholder.hidden = isCameraReady
-		if (isCameraReady) {
-			const now = performance.now()
-			if (poseTracker.poseTimestamp !== lastGuidePoseTimestamp) {
-				lastGuidePoseTimestamp = poseTracker.poseTimestamp
-				if (
-					guidePresence.update(
-						poseTracker.getPoses(),
-						poseTracker.video.videoWidth,
-						poseTracker.video.videoHeight,
-						now,
-					)
-				) {
-					timeLastGuidePlayerReady = now
-				}
-			}
-
-			// Stable entry hides the guide; brief claps or tracking gaps do not bring it back.
-			setPositionGuideVisible(now - timeLastGuidePlayerReady >= guideReappearDelay)
-		} else {
-			guidePresence.reset()
-			lastGuidePoseTimestamp = 0
-			timeLastGuidePlayerReady = -Infinity
-			setPositionGuideVisible(false)
-		}
+		setPositionGuideVisible(isCameraReady && poseTracker.poseTimestamp > 0 && !flightStarted)
 
 		if (previewFrame.dataset.cameraState === cameraState) {
 			return
@@ -275,7 +254,6 @@ async function initializeScene(onFlap: () => void): Promise<{
 
 		// Apply any settings changes from the control panel or console
 		syncToastCount()
-		syncPreviewVisibility()
 		sounds.syncSettings()
 
 		// Rescale positions when the renderer picks up a window resize
@@ -289,6 +267,7 @@ async function initializeScene(onFlap: () => void): Promise<{
 		}
 
 		// Consume each camera observation once, without adding render-loop latency or duplicates.
+		const now = performance.now()
 		if (poseTracker.poseTimestamp !== lastPoseTimestamp) {
 			lastPoseTimestamp = poseTracker.poseTimestamp
 			const players = poseTracker.getTrackedPlayers()
@@ -312,15 +291,15 @@ async function initializeScene(onFlap: () => void): Promise<{
 			}
 
 			if (players.length > 0) {
-				timeLastHandsSeen = performance.now()
-				if (musicStartedByFlap) {
+				timeLastHandsSeen = now
+				if (flightStarted) {
 					void sounds.startMusic()
 				}
 			}
 		}
 
-		if (performance.now() - timeLastHandsSeen > settings.musicLingerTime) {
-			musicStartedByFlap = false
+		if (now - timeLastHandsSeen > settings.musicLingerTime) {
+			flightStarted = false
 			sounds.stopMusic()
 		}
 
@@ -332,6 +311,7 @@ async function initializeScene(onFlap: () => void): Promise<{
 			flapper.update(ticker.deltaTime)
 		}
 
+		syncPreviewVisibility()
 		drawPreview()
 	})
 
@@ -477,19 +457,26 @@ async function initializeScene(onFlap: () => void): Promise<{
 			// No default
 		}
 	})
-	return { poseTracker, retryButton, sounds }
+	return { poseTracker, retryButton, sounds, stopTracking }
 }
 
 async function setup(): Promise<void> {
 	const dialog = requireElement(HTMLDialogElement, '#startup-dialog')
 	const dialogTitle = requireElement(HTMLHeadingElement, '#dialog-title')
-	const spinner = requireElement(HTMLDivElement, '#tracking-spinner')
-	const trackingStatus = requireElement(HTMLDivElement, '#tracking-status')
+	const activity = requireElement(HTMLDivElement, '#tracking-activity')
+	const modelProgress = requireElement(HTMLOutputElement, '#model-progress')
 	const trackingStatusText = requireElement(HTMLSpanElement, '#tracking-status-text')
 	const startupRetry = requireElement(HTMLButtonElement, '#startup-retry')
 	const minimumInstructionTime = 3000
 	const minimumReadyTime = 1000
 	let shownAt = performance.now()
+
+	function showStatus(message: string, loading = false): void {
+		trackingStatusText.textContent = message
+		activity.hidden = !loading
+		modelProgress.value = ''
+	}
+
 	function showInstructions(): void {
 		dialog.show()
 		// Explicitly focus the heading on every opening; the links remain in the Tab order.
@@ -503,7 +490,7 @@ async function setup(): Promise<void> {
 
 	try {
 		let hasFlapped = false
-		const { poseTracker, retryButton, sounds } = await initializeScene(() => {
+		const { poseTracker, retryButton, sounds, stopTracking } = await initializeScene(() => {
 			hasFlapped = true
 		})
 		const presence = new PlayerPresence()
@@ -518,8 +505,7 @@ async function setup(): Promise<void> {
 			isTrackingReady = false
 			dismissal?.cancel()
 			dismissal = undefined
-			poseTracker.stop()
-			sounds.stopMusic()
+			stopTracking()
 		})
 		addEventListener('pageshow', (event) => {
 			if (!event.persisted) {
@@ -558,24 +544,23 @@ async function setup(): Promise<void> {
 		}
 
 		function showError(error: unknown): void {
+			stopTracking()
 			console.warn('Unable to start tracking:', error)
 			dismissal?.cancel()
 			dismissal = undefined
-			spinner.hidden = true
 			const isPermissionError =
 				poseTracker.cameraState === 'denied' ||
 				(error instanceof Error &&
 					error.cause instanceof DOMException &&
 					error.cause.name === 'NotAllowedError')
-			trackingStatus.style.visibility = 'visible'
 			if (isPermissionError) {
-				trackingStatusText.textContent = 'Allow camera access, then retry camera tracking.'
+				showStatus('Allow camera access, then retry camera tracking.')
 			} else if (poseTracker.cameraState === 'failed') {
-				trackingStatusText.textContent =
-					'Unable to start the webcam. Check that it is connected and not in use, then retry.'
+				showStatus(
+					'Unable to start the webcam. Check that it is connected and not in use, then retry.',
+				)
 			} else {
-				trackingStatusText.textContent =
-					'Unable to start camera tracking. Check your connection and try again.'
+				showStatus('Unable to start camera tracking. Check your connection and try again.')
 			}
 
 			startupRetry.hidden = false
@@ -604,9 +589,7 @@ async function setup(): Promise<void> {
 				showInstructions()
 			}
 
-			spinner.hidden = false
-			trackingStatus.style.visibility = 'visible'
-			trackingStatusText.textContent = 'Loading'
+			showStatus('Loading', true)
 			isTrackingReady = false
 			hasFlapped = false
 			presence.reset()
@@ -648,11 +631,22 @@ async function setup(): Promise<void> {
 							return
 						}
 
-						const isWaitingForCamera = status === 'waiting-camera'
-						spinner.hidden = isWaitingForCamera
-						trackingStatusText.textContent = isWaitingForCamera
-							? 'Waiting for camera permission...'
-							: 'Loading'
+						switch (status.type) {
+							case 'model-progress': {
+								modelProgress.value = `${Math.round(status.progress * 100)}%`
+								break
+							}
+
+							case 'waiting-camera': {
+								showStatus('Waiting for camera permission...')
+								break
+							}
+
+							case 'warming-up': {
+								showStatus('Loading', true)
+								break
+							}
+						}
 					},
 				)
 				if (generation !== startupGeneration) {
@@ -661,14 +655,12 @@ async function setup(): Promise<void> {
 
 				isTrackingReady = true
 				readyAt = performance.now()
-				spinner.hidden = true
-				trackingStatusText.textContent = 'Ready! Flap to start...'
+				showStatus('Ready! Flap to start...')
 			} catch (error) {
 				if (generation !== startupGeneration) {
 					return
 				}
 
-				poseTracker.stop()
 				showError(error)
 			}
 		}
@@ -686,9 +678,7 @@ async function setup(): Promise<void> {
 			})
 		})
 	} catch (error) {
-		spinner.hidden = true
-		trackingStatus.style.visibility = 'visible'
-		trackingStatusText.textContent = 'Unable to load the game. Check your connection and reload.'
+		showStatus('Unable to load the game. Check your connection and reload.')
 		startupRetry.textContent = 'Reload game'
 		startupRetry.hidden = false
 		startupRetry.addEventListener('click', () => {

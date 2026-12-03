@@ -1,4 +1,6 @@
 :root {
+	--control-panel-width: 340px;
+
 	font-family: 'SF Mono', Monaco, Inconsolata, monospace;
 	font-weight: 400;
 	font-synthesis: none;
@@ -27,18 +29,23 @@ body {
 }
 
 #startup-dialog[open] {
+	--dialog-width: 38rem;
+
 	position: fixed;
 	z-index: 1;
-	inset: 50% auto auto 50%;
-	transform: translate(-50%, -50%);
+	/* Center the dialog where it fits, leaving room for the camera to its right. */
+	inset: 50% max(calc(var(--control-panel-width) + 1rem), calc((100% - var(--dialog-width)) / 2))
+		auto 1rem;
+	transform: translateY(-50%);
 	overflow: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 1rem;
 	box-sizing: border-box;
-	width: min(38rem, calc(100vw - 2rem));
+	width: auto;
+	max-width: var(--dialog-width);
 	max-height: calc(100dvh - 2rem);
-	margin: 0;
+	margin: 0 0 0 auto;
 	padding: 24px;
 	border: 1px solid rgb(255 255 255 / 30%);
 	border-radius: 6px;
@@ -103,6 +110,26 @@ body {
 	}
 }
 
+#tracking-activity {
+	position: relative;
+}
+
+#model-progress {
+	position: absolute;
+	top: 50%;
+	left: calc(100% + 0.5rem);
+	transform: translateY(-50%);
+	font-variant-numeric: tabular-nums;
+	visibility: hidden;
+}
+
+/* Skip the percentage flash on a cached download. */
+#model-progress:not(:empty) {
+	visibility: visible;
+	/* stylelint-disable-next-line defensive-css/require-prefers-reduced-motion -- The zero-duration change only delays the text, including for reduced motion. */
+	transition: visibility 0s 800ms;
+}
+
 #startup-dialog p {
 	margin: 0;
 }
@@ -119,7 +146,7 @@ body {
 	right: 8px;
 	bottom: 8px;
 	overflow: auto;
-	width: min(340px, calc(100vw - 16px));
+	width: min(var(--control-panel-width), calc(100vw - 16px));
 	max-height: calc(100dvh - 16px);
 }
 
@@ -246,10 +273,11 @@ body {
 }
 
 /* Keep the camera in view while the instructions scroll independently. */
-@media (width <= 700px), (height <= 600px) {
+@media (width <= 900px), (height <= 600px) {
 	body:has(#startup-dialog[open]) {
 		display: grid;
-		grid-template-rows: minmax(0, 1fr) auto;
+		/* Reserve the camera row before its controls mount. */
+		grid-template-rows: minmax(0, 1fr) clamp(215px, 38dvh, 300px);
 		gap: 8px;
 		box-sizing: border-box;
 		height: 100dvh;
@@ -268,6 +296,7 @@ body {
 		grid-area: 1 / 1;
 		align-self: center;
 		width: 100%;
+		max-width: none;
 		max-height: 100%;
 		padding: 20px;
 	}
@@ -277,9 +306,9 @@ body {
 		right: auto;
 		bottom: auto;
 		grid-area: 2 / 1;
-		justify-self: center;
+		place-self: end center;
 		width: min(100%, clamp(200px, 36dvh, 300px));
-		max-height: max(240px, 40dvh);
+		max-height: 100%;
 	}
 }
 

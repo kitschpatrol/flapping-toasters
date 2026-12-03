@@ -1,5 +1,9 @@
 import type { Pose } from '@tensorflow-models/pose-detection'
-import type { PoseWorkerRequest, PoseWorkerResponse } from './pose-worker-messages'
+import type {
+	ModelLoadProgress,
+	PoseWorkerRequest,
+	PoseWorkerResponse,
+} from './pose-worker-messages'
 import type { TrackedBody } from './tracked-body'
 import { settings } from '../settings'
 import { getTrackedBodies } from './tracked-body'
@@ -63,7 +67,7 @@ export class PoseTracker {
 	public async start(
 		onError: (error: Error) => void,
 		onPoses: (poses: Pose[]) => void,
-		onStatus: (status: 'loading' | 'waiting-camera') => void,
+		onStatus: (status: ModelLoadProgress | { type: 'waiting-camera' | 'warming-up' }) => void,
 	): Promise<void> {
 		this.stop()
 		this.cameraState = 'pending'
@@ -71,6 +75,15 @@ export class PoseTracker {
 		this.worker = worker
 		const startupFailure = Promise.withResolvers<never>()
 		worker.addEventListener('message', (event: MessageEvent<PoseWorkerResponse>) => {
+			if (this.worker !== worker) {
+				return
+			}
+
+			if (event.data.type === 'model-progress') {
+				onStatus(event.data)
+				return
+			}
+
 			const { pending } = this
 			this.pending = undefined
 			if (event.data.type === 'error') {
@@ -80,6 +93,10 @@ export class PoseTracker {
 			}
 		})
 		worker.addEventListener('error', (event) => {
+			if (this.worker !== worker) {
+				return
+			}
+
 			const error = new Error(
 				event.message === '' ? 'The vision worker stopped unexpectedly.' : event.message,
 			)
@@ -102,7 +119,7 @@ export class PoseTracker {
 					type: 'initialize',
 				})
 				if (this.worker === worker && this.cameraState !== 'ready') {
-					onStatus('waiting-camera')
+					onStatus({ type: 'waiting-camera' })
 				}
 			}
 
@@ -114,7 +131,7 @@ export class PoseTracker {
 				throw new Error('Pose tracking stopped.')
 			}
 
-			onStatus('loading')
+			onStatus({ type: 'warming-up' })
 			await this.estimate(onPoses)
 			if (this.worker !== worker) {
 				throw new Error('Pose tracking stopped.')

@@ -35,7 +35,11 @@ async function handleRequest(request: PoseWorkerRequest): Promise<void> {
 			detector = await createDetector(SupportedModels.MoveNet, {
 				enableTracking: true,
 				modelType: movenet.modelType.MULTIPOSE_LIGHTNING,
-				modelUrl: request.modelUrl,
+				modelUrl: tf.io.http(request.modelUrl, {
+					onProgress(progress) {
+						respond({ progress, type: 'model-progress' })
+					},
+				}),
 				trackerType: TrackerType.BoundingBox,
 			})
 			respond({ type: 'ready' })
