@@ -1,5 +1,6 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
 import path from 'node:path'
+import metascope from 'unplugin-metascope/vite'
 import { defineConfig } from 'vite'
 
 const base = '/flapping-toasters'
@@ -32,6 +33,7 @@ export default defineConfig(({ command, isPreview }) => ({
 			},
 			/* eslint-enable ts/naming-convention */
 		}),
+		metascope(),
 	],
 	resolve: {
 		alias: {
