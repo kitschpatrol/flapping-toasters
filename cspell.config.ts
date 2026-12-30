@@ -8,5 +8,5 @@ export default cspellConfig({
 		'archive/openFrameworks-Info.plist',
 		'public/movenet-lightning/**',
 	],
-	words: ['dsav', 'facemesh', 'keypoints', 'openni', 'tfjs'],
+	words: ['dsav', 'facemesh', 'keypoints', 'mtow', 'openni', 'tfjs'],
 })

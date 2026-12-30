@@ -1,4 +1,5 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
+import mtow from '@kitschpatrol/unplugin-mtow/vite'
 import path from 'node:path'
 import metascope from 'unplugin-metascope/vite'
 import { defineConfig } from 'vite'
@@ -34,6 +35,7 @@ export default defineConfig(({ command, isPreview }) => ({
 			/* eslint-enable ts/naming-convention */
 		}),
 		metascope(),
+		mtow({ tier: 'paid' }),
 	],
 	resolve: {
 		alias: {
