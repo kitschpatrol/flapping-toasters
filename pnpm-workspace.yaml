@@ -1,6 +1,5 @@
 allowBuilds:
   core-js: false
-  esbuild: true
   workerd: true
 minimumReleaseAgeExclude:
   - '@kitschpatrol/mtow@1.0.0'

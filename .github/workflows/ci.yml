@@ -45,7 +45,7 @@ jobs:
         run: pnpm run build
 
       - name: Check Cloudflare deployment
-        run: pnpm exec wrangler deploy --dry-run
+        run: pnpm exec cf deploy --prebuilt --dry-run
 
       - name: Lint
         run: pnpm run lint
