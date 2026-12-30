@@ -166,7 +166,6 @@ export class PoseTracker {
 		}
 
 		this.stream = undefined
-		// eslint-disable-next-line unicorn/no-null -- The DOM requires null to detach a media stream
 		this.video.srcObject = null
 		this.latestPoses = []
 		this.poseTimestamp = 0
