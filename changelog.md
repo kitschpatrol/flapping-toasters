@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [1.0.3] - 2026-12-31
+
+### Maintenance
+
+- Generate `version.json` during the Vite build with `unplugin-metascope` in place of the custom script.
+- Check builds against Cloudflare Workers’ paid plan limits with `@kitschpatrol/unplugin-mtow`.
+- Migrate Cloudflare deployments from Wrangler to `cf deploy --prebuilt` for releases and CI dry runs.
+- Move Worker configuration to `cloudflare.config.ts` and share the `/flapping-toasters` asset base path with Vite, eliminating the asset relocation script and `tsx` dependency.
+- Update the GitHub Action used to extract release notes and use `git merge-base --is-ancestor` to verify that release tags are on the default branch.
+- Update the bundled PixiJS dependency to 8.24.
+- Refresh pnpm, Vite, shared-config, `chagent`, and `modern-web-guidance`, and remove stale Knip and ESLint exceptions.
+- Add pnpm minimum release age exceptions for the new build plugins and their dependencies, and remove the `esbuild` install script allowance.
+- Use a pnpm peer dependency override for `eslint-plugin-jsx-a11y` with ESLint 10.
+
 ## [1.0.2] - 2026-12-03
 
 ### Added
@@ -72,3 +86,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [1.0.0]: https://github.com/kitschpatrol/flapping-toasters/releases/tag/v1.0.0
 [1.0.1]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.0...v1.0.1
 [1.0.2]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.1...v1.0.2
+[1.0.3]: https://github.com/kitschpatrol/flapping-toasters/compare/v1.0.2...v1.0.3
